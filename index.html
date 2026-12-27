@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>急诊拉栓流程管理 · 网页演示版</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #f5f6f8;
+    color: #1a1a1a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .demo-bar {
+    background: #123b66;
+    color: #fff;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .demo-brand { font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+  .demo-brand small { font-weight: 400; opacity: .72; margin-left: 8px; font-size: 12px; }
+  .demo-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+  .demo-controls label { display: inline-flex; align-items: center; gap: 6px; opacity: .92; }
+  .demo-controls select, .demo-controls button {
+    font: inherit; font-size: 12px; border-radius: 6px; padding: 5px 10px;
+    border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; cursor: pointer;
+  }
+  .demo-controls select option { color: #1a1a1a; }
+  .demo-controls button:hover { background: rgba(255,255,255,.24); }
+  .demo-role-badge { background: rgba(255,255,255,.16); padding: 4px 10px; border-radius: 20px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 20px 110px; }
+  .card { background: #fff; border: 1px solid #e6e8ec; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  .muted { color: #888; font-size: 12px; }
+  .bold { font-weight: 600; }
+  .row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .between { justify-content: space-between; }
+  .title { font-size: 20px; font-weight: 600; }
+  .section-title { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  .badge { font-size: 11px; padding: 2px 9px; border-radius: 12px; margin-left: 6px; white-space: nowrap; }
+  .badge.role { background: #e6f1fb; color: #185fa5; }
+  .badge.done { background: #eaf3de; color: #3b6d11; }
+  .badge.now { background: #fcebeb; color: #a32d2d; }
+  .badge.next { background: #e6f1fb; color: #185fa5; }
+  .badge.mine { background: #fef3e2; color: #9a5b00; }
+  .role-chip { font-size: 12px; color: #185fa5; background: #e6f1fb; padding: 5px 12px; border-radius: 20px; white-space: nowrap; }
+  .btn {
+    font: inherit; font-size: 13px; padding: 8px 16px; border-radius: 8px;
+    background: #fff; border: 1px solid #d3d1c7; color: #333; cursor: pointer; line-height: 1.4;
+  }
+  .btn:hover { background: #f9fafb; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: #185fa5; color: #fff; border-color: #185fa5; }
+  .btn.primary:hover { background: #144f8c; }
+  .btn.danger { background: #e24b4a; color: #fff; border-color: #e24b4a; }
+  .btn.danger:hover { background: #c93c3b; }
+  .btn.mini { font-size: 12px; padding: 5px 11px; border-radius: 6px; }
+  .notice { background: #fcebeb; border: 1px solid #f7c1c1; color: #791f1f; border-radius: 10px; padding: 11px 14px; margin-bottom: 14px; font-size: 12px; }
+  .notice.info { background: #e6f1fb; border-color: #b5d4f4; color: #0c447c; }
+  .chip { font-size: 12px; padding: 6px 14px; border-radius: 18px; border: 1px solid #d3d1c7; color: #666; cursor: pointer; background: #fff; }
+  .chip.active { background: #185fa5; color: #fff; border-color: #185fa5; }
+  .picker-box, select.picker-box {
+    font: inherit; font-size: 13px; color: #1a1a1a; background: #f5f6f8;
+    border: 1px solid #e6e8ec; border-radius: 8px; padding: 8px 12px; cursor: pointer;
+  }
+  .legend { display: flex; align-items: center; font-size: 12px; color: #666; margin: 14px 0 16px; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 5px 0 16px; }
+  .dot:first-child { margin-left: 0; }
+  .dot-red { background: #e24b4a; } .dot-green { background: #639922; } .dot-blue { background: #185fa5; }
+  .grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+  @media (max-width: 620px) { .grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .patient-btn {
+    border-radius: 12px; padding: 16px 12px; color: #fff; text-align: left;
+    border: none; cursor: pointer; min-height: 116px; transition: transform .12s, box-shadow .12s;
+  }
+  .patient-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.13); }
+  .state-notStarted { background: #639922; }
+  .state-inProgress { background: #e24b4a; }
+  .state-completed { background: #185fa5; }
+  .pname { font-size: 18px; font-weight: 600; margin-bottom: 5px; }
+  .pinfo { font-size: 11px; opacity: .92; line-height: 1.5; }
+  .pstate { display: inline-block; font-size: 11px; background: rgba(255,255,255,.22); border-radius: 10px; padding: 1px 8px; margin-top: 8px; }
+  /* 详情时间轴 */
+  .timeline { display: flex; gap: 3px; height: 72px; margin-bottom: 6px; }
+  .tl-seg { border-radius: 6px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; overflow: hidden; }
+  .tl-seg .dur { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .tl-seg .lbl { font-size: 10px; opacity: .92; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .tl-seg.narrow .dur, .tl-seg.narrow .lbl { display: none; }
+  .ruler { position: relative; height: 30px; border-top: 1px solid #d3d1c7; margin-bottom: 6px; }
+  .tick { position: absolute; top: 3px; font-size: 10px; color: #888; transform: translateX(-50%); white-space: nowrap; }
+  .stage-list { display: flex; flex-direction: column; gap: 10px; }
+  .stage-item { border: 1px solid #e6e8ec; border-radius: 9px; overflow: hidden; }
+  .cap-track { height: 8px; background: #eef0f3; width: 100%; }
+  .cap-fill { height: 100%; border-radius: 0 5px 5px 0; }
+  .stage-inner { padding: 10px 14px; }
+  .stage-item .n { font-size: 12px; color: #5f5e5a; }
+  .stage-item .v { font-size: 14px; font-weight: 600; margin-top: 3px; }
+  .stage-item .v .n { font-size: 12px; font-weight: 400; }
+  /* 进度节点流 */
+  .summary { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 14px; font-size: 13px; color: #5f5e5a; }
+  .summary .blue { color: #185fa5; } .summary .red { color: #e24b4a; }
+  .flow-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .flow { position: relative; padding-left: 24px; }
+  .flow::before { content: ''; position: absolute; left: 7px; top: 14px; bottom: 14px; width: 2px; background: #d3d1c7; }
+  .flow-item { position: relative; margin-bottom: 14px; }
+  .flow-item:not(.skip)::before {
+    content: ''; position: absolute; left: -22px; top: 16px; width: 12px; height: 12px;
+    border-radius: 50%; background: #fff; border: 3px solid #d3d1c7;
+  }
+  .flow-item.done::before { background: #639922; border-color: #639922; }
+  .flow-item.current::before { background: #e24b4a; border-color: #e24b4a; box-shadow: 0 0 0 4px rgba(226,75,74,.16); }
+  .flow-item.planned::before { background: #185fa5; border-color: #185fa5; }
+  .node-body { background: #fff; border: 1px solid #e6e8ec; border-radius: 12px; padding: 13px 16px; cursor: pointer; transition: box-shadow .12s; }
+  .node-body:hover { box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .flow-item.current .node-body { border-color: #e24b4a; background: #fff8f8; }
+  .flow-item.planned .node-body { border-color: #185fa5; background: #f5faff; }
+  .flow-item.selected .node-body { border-color: #185fa5; box-shadow: 0 0 0 3px rgba(24,95,165,.16); }
+  .flow-item.selected::after { content: ''; position: absolute; right: 12px; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: #185fa5; }
+  .node-title { font-size: 15px; font-weight: 600; display: flex; align-items: center; flex-wrap: wrap; }
+  .node-meta { font-size: 12px; color: #888; margin-top: 5px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .bar-track { flex: 1; height: 9px; background: #eef0f3; border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width .3s; }
+  .bar-dur { font-size: 12px; font-weight: 600; color: #5f5e5a; min-width: 104px; text-align: right; white-space: nowrap; }
+  .skip { color: #999; font-size: 12px; padding: 4px 0 4px 6px; }
+  /* 表格 */
+  .table-scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 1480px; font-size: 12px; }
+  th, td { border: 1px solid #e6e8ec; padding: 8px 10px; text-align: center; white-space: nowrap; }
+  th { background: #f8fafc; font-weight: 600; color: #444; }
+  td.name { font-weight: 600; }
+  /* 指标与分析 */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .metric { background: #fff; border: 1px solid #e6e8ec; border-radius: 12px; padding: 16px; }
+  .m-label { font-size: 12px; color: #888; }
+  .m-value { font-size: 24px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .target-row, .rank-item { padding: 12px 0; border-bottom: 1px solid #f0f1f3; }
+  .target-row:last-child, .rank-item:last-child { border-bottom: none; }
+  .target-top, .rank-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .good { color: #3b6d11; font-weight: 600; } .warn { color: #c93c3b; font-weight: 600; }
+  .rank-no { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #185fa5; color: #fff; font-size: 12px; margin-right: 8px; }
+  .rank-dur { color: #185fa5; font-weight: 600; font-size: 13px; }
+  .advice { font-size: 12px; color: #5f5e5a; margin-top: 7px; background: #f8fafc; padding: 7px 10px; border-radius: 6px; }
+  .summary-item { font-size: 13px; padding: 5px 0; color: #333; }
+  /* 表单 */
+  .field { margin-bottom: 14px; }
+  .field .label { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .field input, .field textarea {
+    font: inherit; font-size: 13px; width: 100%; padding: 9px 11px; border: 1px solid #d3d1c7;
+    border-radius: 8px; background: #fff; color: #1a1a1a; outline: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: #185fa5; box-shadow: 0 0 0 3px rgba(24,95,165,.1); }
+  .field textarea { min-height: 88px; resize: vertical; }
+  .gender { padding: 7px 22px; border: 1px solid #d3d1c7; border-radius: 8px; cursor: pointer; background: #fff; }
+  .gender.active { background: #185fa5; color: #fff; border-color: #185fa5; }
+  /* 登录 */
+  .login-wrap { max-width: 620px; margin: 40px auto; padding: 0 16px; }
+  .login-brand { font-size: 24px; font-weight: 600; text-align: center; }
+  .login-sub { text-align: center; color: #888; font-size: 13px; margin: 8px 0 22px; }
+  .role-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid #e6e8ec; border-radius: 10px; margin-bottom: 10px; cursor: pointer; }
+  .role-item.selected { border-color: #185fa5; background: #f5faff; box-shadow: 0 0 0 2px rgba(24,95,165,.12); }
+  .radio { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #c7c9ce; margin-top: 3px; flex-shrink: 0; }
+  .role-item.selected .radio { border-color: #185fa5; background: #185fa5; box-shadow: inset 0 0 0 3px #fff; }
+  .role-name { font-weight: 600; font-size: 14px; }
+  .role-desc { font-size: 12px; color: #777; margin-top: 3px; }
+  .confirm { width: 100%; padding: 11px; margin-top: 8px; font-size: 14px; }
+  /* 底部导航 */
+  .tabbar {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #fff;
+    border-top: 1px solid #e6e8ec; display: flex; justify-content: center; z-index: 60;
+    box-shadow: 0 -2px 12px rgba(0,0,0,.04);
+  }
+  .tabbar-inner { width: 100%; max-width: 1120px; display: flex; align-items: stretch; }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; color: #888; font-size: 11px; border: none; background: none; }
+  .tab.active { color: #185fa5; font-weight: 600; }
+  .tab .ico { font-size: 19px; line-height: 1; }
+  .tab.plus { position: relative; }
+  .tab.plus .plus-circle {
+    width: 48px; height: 48px; border-radius: 50%; background: #185fa5; color: #fff;
+    font-size: 28px; line-height: 46px; text-align: center; margin-top: -20px;
+    box-shadow: 0 4px 12px rgba(24,95,165,.35); border: 4px solid #fff;
+  }
+  .tab.plus.active .plus-circle { background: #12487e; }
+  /* 弹窗 / toast */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal { width: 100%; max-width: 440px; background: #fff; border-radius: 14px; padding: 22px; }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+  .modal input, .modal select { font: inherit; font-size: 13px; padding: 9px 11px; border: 1px solid #d3d1c7; border-radius: 8px; background: #f8fafc; width: 100%; }
+  .modal .picker-row { margin-bottom: 12px; }
+  .edit-actions { justify-content: flex-end; margin-top: 18px; }
+  .toast {
+    position: fixed; left: 50%; top: 78px; transform: translateX(-50%);
+    background: rgba(30,30,30,.9); color: #fff; padding: 9px 18px; border-radius: 20px;
+    font-size: 13px; z-index: 200; opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 620px) {
+    .wrap { padding: 14px 12px 100px; }
+    .metrics { grid-template-columns: repeat(3,1fr); gap: 8px; }
+    .metric { padding: 12px 10px; }
+    .m-value { font-size: 18px; }
+    .demo-brand small { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="demo-bar">
+  <div class="demo-brand">急诊拉栓流程管理 <small>网页演示版 · 与小程序共用业务规则</small></div>
+  <div class="demo-controls">
+    <span class="demo-role-badge" id="demoRole">角色：未登录</span>
+    <label>演示切换角色
+      <select id="demoRoleSelect"></select>
+    </label>
+    <button type="button" id="btnResetDemo">重置示例数据</button>
+    <button type="button" id="btnResetRole">回到角色选择</button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabbar" id="tabbar">
+  <div class="tabbar-inner">
+    <button type="button" class="tab" data-act="tab" data-tab="home"><span class="ico">⌂</span><span>首页</span></button>
+    <button type="button" class="tab" data-act="tab" data-tab="progress"><span class="ico">◷</span><span>绿色通道</span></button>
+    <button type="button" class="tab plus" data-act="tab" data-tab="add"><span class="plus-circle">+</span><span>增加病人</span></button>
+    <button type="button" class="tab" data-act="tab" data-tab="stats"><span class="ico">▦</span><span>统计</span></button>
+    <button type="button" class="tab" data-act="tab" data-tab="analysis"><span class="ico">✦</span><span>AI分析</span></button>
+  </div>
+</nav>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 数据层：与 emergency-miniprogram/utils/store.js 保持一致 ============ */
+const STORAGE_KEY = 'emergency_miniprogram_v3';
+const ROLE_KEY = 'emergency_role_v1';
+const wx = {
+  getStorageSync(k) {
+    const v = localStorage.getItem(k);
+    if (v === null || v === '') return '';
+    try { return JSON.parse(v); } catch (e) { return v; }
+  },
+  setStorageSync(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
+
+const NODES = [
+  { id: 'entry', name: '入急诊科', role: '绿道护士', editableBy: '绿道护士', next: ['consultNotify', 'discharge'] },
+  { id: 'consultNotify', name: '通知会诊', role: '绿道护士', editableBy: '绿道护士', next: ['consultArrive', 'discharge'] },
+  { id: 'consultArrive', name: '会诊到达', role: '会诊医生', editableBy: '会诊医生', next: ['decisionEnd', 'discharge'] },
+  { id: 'decisionEnd', name: '决策结束', role: '会诊医生', editableBy: '会诊医生', next: ['imaging', 'dsa', 'discharge'] },
+  { id: 'imaging', name: '到达影像科', role: '影像科', editableBy: '影像科', next: ['erWait', 'dsa', 'discharge'] },
+  { id: 'erWait', name: '急诊科等待', role: '绿道护士', editableBy: '绿道护士', next: ['dsa', 'icu', 'ward'] },
+  { id: 'dsa', name: '到达DSA', role: 'DSA室', editableBy: 'DSA室', next: ['surgeryStart'] },
+  { id: 'surgeryStart', name: '手术开始', role: 'DSA室', editableBy: 'DSA室', next: ['puncture'] },
+  { id: 'puncture', name: '穿刺时间', role: 'DSA室', editableBy: 'DSA室', next: ['surgeryEnd'] },
+  { id: 'surgeryEnd', name: '手术结束', role: 'DSA室', editableBy: 'DSA室', next: ['ward', 'icu'] },
+  { id: 'ward', name: '普通病房', role: 'DSA室', editableBy: 'DSA室', next: [], terminal: true },
+  { id: 'icu', name: 'ICU', role: 'DSA室', editableBy: 'DSA室', next: [], terminal: true },
+  { id: 'discharge', name: '出院', role: '绿道护士', editableBy: '绿道护士', next: [], terminal: true }
+];
+const TIMING_NODES = NODES.filter(n => !n.terminal);
+const TERMINALS = NODES.filter(n => n.terminal).map(n => n.id);
+const NODE_MAP = {};
+NODES.forEach((n, i) => { n.index = i; NODE_MAP[n.id] = n; });
+const COLORS = ['#378ADD', '#639922', '#BA7517', '#7F77DD', '#1D9E75', '#D85A30', '#D4537E', '#534AB7', '#0F6E56', '#2E7D6B'];
+const ROLES = ['绿道护士', '会诊医生', '影像科', 'DSA室', '管理员'];
+const ADMIN = '管理员';
+const ROLE_SCOPE = {
+  '绿道护士': '录入患者并入科启动计时；到达 DSA 前决定下一步；维护「入急诊科 / 通知会诊 / 急诊科等待」时间；溶栓或无需干预可直接出院',
+  '会诊医生': '查看全流程进度；维护「会诊到达 / 决策结束」节点时间',
+  '影像科': '查看全流程进度；维护「到达影像科」节点时间',
+  'DSA室': '到达 DSA 后接管流程，决定术后转归（普通病房 / ICU）；维护 DSA 及手术各节点时间',
+  '管理员': '【流程测试专用】拥有全部权限：新增病人、推进任意病例的任意节点、修改任意节点时间；角色仍锁定不可切换'
+};
+const ADVICE = {
+  entry: '入科到通知会诊偏慢：建议入科即触发绿色通道一键通知，减少人工转达。',
+  consultNotify: '会诊呼叫响应偏慢：建议明确值班会诊医生待命位置，设置响应超时提醒。',
+  consultArrive: '会诊医生到场耗时较长：建议固定神经介入会诊值班位置与到场时限。',
+  decisionEnd: '决策讨论偏长：建议使用标准化影像判读与手术适应症清单，缩短反复沟通。',
+  imaging: '影像检查与转运衔接不足：建议提前预约 CT/CTA 检查室并安排专人护送。',
+  erWait: '影像后急诊科等待偏长：建议检查出片即同步通知 DSA 室备台并安排专人转运，减少原地等待。',
+  dsa: '转运到 DSA 交接偏慢：建议影像/急诊出结果即通知 DSA 室提前备台、并行核对。',
+  surgeryStart: 'DSA 术前准备较多：建议器械、麻醉、消毒与核对并行完成。',
+  puncture: '手术开始到穿刺偏慢：建议提前确定穿刺路径与体位预案。',
+  surgeryEnd: '手术结束到术后转归交接偏慢：建议提前预约 ICU / 普通病房床位与转运团队。'
+};
+const TARGETS = [
+  { label: '入科→决策结束', from: 'entry', to: 'decisionEnd', limitMin: 30 },
+  { label: '入科→到达DSA', from: 'entry', to: 'dsa', limitMin: 60 },
+  { label: '入科→穿刺时间', from: 'entry', to: 'puncture', limitMin: 90 },
+  { label: '入科→手术结束', from: 'entry', to: 'surgeryEnd', limitMin: 120 }
+];
+
+function pad(v) { return v < 10 ? '0' + v : '' + v; }
+function fmtTime(ts) {
+  if (!ts) return '--:--:--';
+  const d = new Date(ts);
+  return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+function fmtDate(ts) { return fmtDay(ts) + ' ' + fmtTime(ts); }
+function fmtDay(ts) { const d = new Date(ts); return (d.getMonth() + 1) + '/' + d.getDate(); }
+function dateStr(ts) { const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function timeStr(ts) { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function secStr(ts) { return pad(new Date(ts).getSeconds()); }
+function makeTimestamp(dStr, tStr, sStr) {
+  const dp = dStr.split('-'), tp = tStr.split(':');
+  return new Date(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]), Number(tp[0]), Number(tp[1]), Number(sStr || 0)).getTime();
+}
+function fmtDur(ms) {
+  if (ms === null || ms === undefined || isNaN(ms)) return '—';
+  const s = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return pad(h) + ':' + pad(m) + ':' + pad(sec);
+}
+function todayStart() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function weekStart() {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (d.getDay() || 7) + 1);
+  return d.getTime();
+}
+function nodeOf(id) { return NODE_MAP[id]; }
+function ownerRoleOf(id) { return NODE_MAP[id] ? NODE_MAP[id].editableBy : ''; }
+function statusOf(p) {
+  if (p.events.length && TERMINALS.indexOf(p.events[p.events.length - 1].node) >= 0) return 'completed';
+  return p.events.length ? 'inProgress' : 'notStarted';
+}
+function statusText(s) { return s === 'completed' ? '已完成' : (s === 'inProgress' ? '进行中' : '尚未启动'); }
+function currentNode(p) { return p.events.length ? p.events[p.events.length - 1].node : null; }
+function controllerOf(p) {
+  const cur = currentNode(p);
+  if (!cur) return '绿道护士';
+  if (NODE_MAP[cur].terminal) return null;
+  return NODE_MAP[cur].index >= NODE_MAP['dsa'].index ? 'DSA室' : '绿道护士';
+}
+function canAdvance(p, role) { return !!p && !!role && (role === ADMIN || role === controllerOf(p)); }
+function canEditTime(p, role, eventIndex) {
+  if (!p || !p.events[eventIndex] || !role) return false;
+  return role === ADMIN || ownerRoleOf(p.events[eventIndex].node) === role;
+}
+function canAddPatient(role) { return role === '绿道护士' || role === ADMIN; }
+function plannedNext(p) {
+  const cur = currentNode(p);
+  if (!cur) return 'entry';
+  const allowed = NODE_MAP[cur].next;
+  if (!allowed.length) return null;
+  if (p.nextNode && allowed.indexOf(p.nextNode) >= 0) return p.nextNode;
+  return allowed[0];
+}
+function stagesOf(p) {
+  const arr = [];
+  for (let i = 0; i < p.events.length - 1; i++) {
+    arr.push({ from: p.events[i].node, to: p.events[i + 1].node, start: p.events[i].time, end: p.events[i + 1].time, ms: p.events[i + 1].time - p.events[i].time });
+  }
+  return arr;
+}
+function getPatients() { return wx.getStorageSync(STORAGE_KEY) || []; }
+function savePatients(list) { wx.setStorageSync(STORAGE_KEY, list); }
+function getRole() { return wx.getStorageSync(ROLE_KEY) || ''; }
+function setRole(role) { if (getRole() || ROLES.indexOf(role) < 0) return false; wx.setStorageSync(ROLE_KEY, role); return true; }
+function initIfNeeded() { if (!getPatients().length) seedDemo(); }
+
+function seedDemo() {
+  const day = 86400000, min = 60000, now = Date.now();
+  const t0 = todayStart(), w0 = weekStart();
+  function fromStart(startTs, offsetsMin, ids) { return ids.map((id, i) => ({ node: id, time: startTs + offsetsMin[i] * min })); }
+  function relStart(startAgoMin) { return now - startAgoMin * min; }
+  function todayStartFor(totalMin, preferHour, preferMin) {
+    const prefer = t0 + (preferHour * 60 + preferMin) * min;
+    const latest = now - (totalMin + 15) * min;
+    return Math.max(t0 + 5 * min, Math.min(prefer, latest));
+  }
+  function weekDayStartFor(dayAgo, preferHour, preferMin, totalMin) {
+    const maxBack = Math.floor((t0 - w0) / day);
+    const back = Math.min(dayAgo, maxBack);
+    const d = new Date(w0 + back * day);
+    d.setHours(preferHour, preferMin, 0, 0);
+    let t = d.getTime();
+    if (t + totalMin * min > now - 15 * min) t = Math.max(w0, now - (totalMin + 45) * min);
+    return t;
+  }
+  const fullToWard = ['entry','consultNotify','consultArrive','decisionEnd','imaging','erWait','dsa','surgeryStart','puncture','surgeryEnd','ward'];
+  const fullToWardMins = [0, 3, 11, 26, 34, 48, 57, 71, 79, 126, 152];
+  const fullToIcu = ['entry','consultNotify','consultArrive','decisionEnd','imaging','erWait','dsa','surgeryStart','puncture','surgeryEnd','icu'];
+  const fullToIcuMins = [0, 6, 19, 37, 49, 78, 96, 112, 124, 187, 222];
+  const thrombolysis = ['entry','consultNotify','consultArrive','decisionEnd','discharge'];
+  const thromMins = [0, 4, 10, 22, 58];
+  const noIntervention = ['entry','consultNotify','consultArrive','decisionEnd','discharge'];
+  const noIntMins = [0, 3, 9, 18, 35];
+  const list = [
+    { id: 1, name: '张伟', gender: '男', age: '68', phone: '138****2011', condition: '突发右侧肢体无力 2 小时，CTA 提示左侧 MCA 闭塞',
+      events: fromStart(todayStartFor(152, 8, 12), fullToWardMins, fullToWard), nextNode: null },
+    { id: 2, name: '李芳', gender: '女', age: '74', phone: '139****5520', condition: '意识模糊、言语不清 1.5 小时，疑似脑梗死，影像判读与家属沟通耗时偏长',
+      events: fromStart(relStart(32), [0, 5, 14, 31], ['entry','consultNotify','consultArrive','decisionEnd']), nextNode: 'imaging' },
+    { id: 3, name: '王强', gender: '男', age: '59', phone: '136****8834', condition: '左侧偏瘫、口角歪斜，NIHSS 14 分，影像排队及急诊科等待 DSA 备台',
+      events: fromStart(relStart(84), [0, 4, 12, 24, 33, 52, 68, 83], ['entry','consultNotify','consultArrive','decisionEnd','imaging','erWait','dsa','surgeryStart']), nextNode: 'puncture' },
+    { id: 4, name: '赵敏', gender: '女', age: '62', phone: '137****1176', condition: '眩晕伴呕吐，待头颅 CT 排除出血',
+      events: [], nextNode: 'entry' },
+    { id: 5, name: '陈建国', gender: '男', age: '71', phone: '135****6402', condition: '发病 3.5 小时，评估后行静脉溶栓',
+      events: fromStart(weekDayStartFor(2, 14, 30, 58), thromMins, thrombolysis), nextNode: null },
+    { id: 6, name: '刘洋', gender: '男', age: '55', phone: '188****3091', condition: '突发头痛伴右侧肢体活动障碍，绿色通道启动',
+      events: fromStart(relStart(5), [0, 4], ['entry','consultNotify']), nextNode: 'consultArrive' },
+    { id: 7, name: '孙丽', gender: '女', age: '66', phone: '186****7742', condition: '突发意识障碍，影像排队与 DSA 备台延误，术后转入 ICU 监护',
+      events: fromStart(weekDayStartFor(1, 9, 40, 222), fullToIcuMins, fullToIcu), nextNode: null },
+    { id: 8, name: '周涛', gender: '男', age: '58', phone: '133****9108', condition: '短暂肢体麻木，头颅 CT 未见出血，会诊评估无需介入干预',
+      events: fromStart(weekDayStartFor(3, 10, 5, 35), noIntMins, noIntervention), nextNode: null }
+  ];
+  savePatients(list);
+  return list;
+}
+
+function analyze(patients, range) {
+  const start = range === 'today' ? todayStart() : weekStart();
+  const rows = patients.filter(p => p.events.length && p.events[0].time >= start);
+  const completed = rows.filter(p => statusOf(p) === 'completed').length;
+  const stageMap = {};
+  TIMING_NODES.forEach(n => { stageMap[n.id] = []; });
+  rows.forEach(p => {
+    stagesOf(p).forEach(st => { if (stageMap[st.from] && st.ms >= 0) stageMap[st.from].push(st.ms); });
+  });
+  const stageStats = TIMING_NODES.map(n => {
+    const vals = stageMap[n.id];
+    const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    return { id: n.id, name: n.name, count: vals.length, avg, avgText: fmtDur(avg), maxText: fmtDur(vals.length ? Math.max.apply(null, vals) : null), advice: ADVICE[n.id] || '', color: COLORS[n.index % COLORS.length] };
+  });
+  const ranked = stageStats.filter(s => s.avg !== null).sort((a, b) => b.avg - a.avg);
+  const maxAvg = ranked.length ? ranked[0].avg : 1;
+  ranked.forEach(s => { s.barStyle = 'width:' + Math.max(4, s.avg / maxAvg * 100) + '%;background:' + s.color; });
+  const targetResults = TARGETS.map(t => {
+    const vals = [];
+    rows.forEach(p => {
+      const from = p.events.find(e => e.node === t.from), to = p.events.find(e => e.node === t.to);
+      if (from && to && to.time >= from.time) vals.push(to.time - from.time);
+    });
+    const pass = vals.filter(v => v <= t.limitMin * 60000).length;
+    return { label: t.label, limitMin: t.limitMin, count: vals.length, pass,
+      rate: vals.length ? Math.round(pass / vals.length * 100) : 0,
+      avgText: fmtDur(vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null),
+      barStyle: 'width:' + (vals.length ? Math.round(pass / vals.length * 100) : 0) + '%' };
+  });
+  const totals = rows.map(p => { const st = stagesOf(p); return st.length ? st[st.length - 1].end - st[0].start : 0; });
+  const avgTotal = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : null;
+  const longest = ranked.length ? ranked[0] : null;
+  const summary = [];
+  if (!rows.length) summary.push('当前时间范围内暂无已启动的病例，暂无可分析数据。');
+  else {
+    summary.push('本范围共 ' + rows.length + ' 例，已完成 ' + completed + ' 例，平均全程耗时 ' + fmtDur(avgTotal) + '。');
+    if (longest) summary.push('耗时最长的阶段是「' + longest.name + '→下一节点」，平均 ' + longest.avgText + '，是最主要的改进点。');
+    targetResults.forEach(t => { if (t.count) summary.push(t.label + '达标率 ' + t.rate + '%（目标 ≤ ' + t.limitMin + ' 分钟，' + t.pass + '/' + t.count + ' 例）。'); });
+  }
+  return { range, total: rows.length, completed, avgTotalText: fmtDur(avgTotal), stageStats, ranked: ranked.slice(0, 3), targetResults, summary };
+}
+
+/* ============ 视图状态 ============ */
+const state = {
+  tab: 'home',
+  activePatientId: null,
+  detailId: null,
+  statsRange: 'week',
+  analysisRange: 'week',
+  selectedFlowIndex: -1,
+  flow: [],
+  editIndex: -1,
+  form: { name: '', gender: '男', age: '', phone: '', condition: '' },
+  loginRole: '管理员'
+};
+let toastTimer = null;
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function getCurrent() {
+  const list = getPatients();
+  let id = state.activePatientId;
+  if (!id || !list.some(p => p.id === id)) id = list[0] && list[0].id;
+  state.activePatientId = id;
+  return { list, p: list.find(x => x.id === id) };
+}
+
+/* ============ 页面渲染 ============ */
+function renderLogin() {
+  document.getElementById('tabbar').style.display = 'none';
+  const rolesHtml = ROLES.map((r, i) =>
+    '<div class="role-item ' + (state.loginRole === r ? 'selected' : '') + '" data-act="loginSelect" data-role="' + esc(r) + '">' +
+      '<div class="radio"></div><div class="role-info"><div class="role-name">' + esc(r) + '</div>' +
+      '<div class="role-desc">' + esc(ROLE_SCOPE[r]) + '</div></div></div>'
+  ).join('');
+  return '<div class="login-wrap"><div class="login-brand">急诊拉栓流程管理</div>' +
+    '<div class="login-sub">进入系统前请先确认您的角色，确认后不可更换</div>' +
+    '<div class="card"><div class="section-title">选择角色（仅首次进入需选择）</div>' + rolesHtml +
+    '<button type="button" class="btn primary confirm" data-act="loginConfirm">确认进入并锁定角色</button>' +
+    '<div class="muted" style="margin-top:14px">角色绑定后不可切换，您只能执行本角色权限范围内的操作；所有角色均可查看患者进度、统计与时效分析。若需完整测试流程，可选择「管理员」。</div>' +
+    '</div></div>';
+}
+
+function renderHome() {
+  const list = getPatients();
+  const counts = { inProgress: 0, notStarted: 0, completed: 0 };
+  const items = list.map(p => {
+    const s = statusOf(p); counts[s]++;
+    const cur = currentNode(p);
+    return { p, s, curText: cur ? '当前：' + nodeOf(cur).name : '未入科' };
+  });
+  const role = getRole();
+  const grid = items.map(x =>
+    '<button type="button" class="patient-btn state-' + x.s + '" data-act="openDetail" data-id="' + x.p.id + '">' +
+      '<div class="pname">' + esc(x.p.name) + '</div>' +
+      '<div class="pinfo">' + esc(x.p.gender) + ' · ' + esc(x.p.age) + '岁</div>' +
+      '<div class="pinfo">' + esc(x.curText) + '</div>' +
+      '<div class="pstate">' + statusText(x.s) + '</div>' +
+    '</button>'
+  ).join('');
+  return '<div class="wrap">' +
+    '<div class="row between"><div class="title">今日急诊患者</div><div class="role-chip">角色：' + esc(role) + '（已锁定）</div></div>' +
+    '<div class="legend"><span class="dot dot-red"></span>进行中<span class="dot dot-green"></span>尚未启动<span class="dot dot-blue"></span>已完成</div>' +
+    '<div class="notice info">权限范围：' + esc(ROLE_SCOPE[role] || '') + '</div>' +
+    '<div class="card"><div class="muted" style="margin-bottom:14px">共 ' + list.length + ' 位患者 · 进行中 ' + counts.inProgress + ' · 尚未启动 ' + counts.notStarted + ' · 已完成 ' + counts.completed + '</div>' +
+    '<div class="grid">' + (grid || '<div class="muted">暂无患者</div>') + '</div></div></div>';
+}
+
+function renderDetail() {
+  const p = getPatients().find(x => x.id === state.detailId);
+  if (!p) { state.tab = 'home'; return renderHome(); }
+  const s = statusOf(p);
+  const stages = stagesOf(p);
+  const sum = stages.reduce((a, b) => a + b.ms, 0) || 1;
+  const maxStage = Math.max.apply(null, stages.map(x => x.ms).concat([1]));
+  let cum = 0;
+  const ticks = [{ left: '0%', text: fmtTime(stages[0].start) }];
+  const segments = stages.map((st, i) => {
+    cum += st.ms;
+    const left = (cum / sum * 100) + '%';
+    if (cum / sum < 0.99) ticks.push({ left, text: fmtTime(st.end) });
+    const pct = st.ms / sum * 100;
+    const color = COLORS[i % COLORS.length];
+    return {
+      durText: fmtDur(st.ms), label: nodeOf(st.from).name + '→' + nodeOf(st.to).name,
+      startText: fmtTime(st.start), endText: fmtTime(st.end), color, narrow: pct < 9,
+      segStyle: 'flex:' + st.ms + ' 1 0;background:' + color,
+      capStyle: 'width:' + Math.max(3, st.ms / maxStage * 100) + '%;background:' + color
+    };
+  });
+  if (stages.length) ticks.push({ left: '100%', text: fmtTime(stages[stages.length - 1].end) });
+  const badgeCls = s === 'completed' ? 'done' : (s === 'inProgress' ? 'now' : 'role');
+  const timelineHtml = segments.length ? (
+    '<div class="section-title" style="margin-top:18px">横向时间轴（长度按耗时比例）</div>' +
+    '<div class="timeline">' + segments.map(x =>
+      '<div class="tl-seg ' + (x.narrow ? 'narrow' : '') + '" style="' + x.segStyle + '" title="' + esc(x.label + ' ' + x.durText + ' ' + x.startText + '→' + x.endText) + '">' +
+      '<div class="dur">' + x.durText + '</div><div class="lbl">' + esc(x.label) + '</div></div>'
+    ).join('') + '</div>' +
+    '<div class="ruler">' + ticks.map(t => '<div class="tick" style="left:' + t.left + '">' + t.text + '</div>').join('') + '</div>' +
+    '<div class="muted">全程总耗时：' + fmtDur(stages[stages.length - 1].end - stages[0].start) + '（' + fmtTime(stages[0].start) + ' — ' + fmtTime(stages[stages.length - 1].end) + '）</div>' +
+    '<div class="section-title" style="margin-top:22px">各环节时间明细</div>' +
+    '<div class="stage-list">' + segments.map(x =>
+      '<div class="stage-item"><div class="cap-track"><div class="cap-fill" style="' + x.capStyle + '"></div></div>' +
+      '<div class="stage-inner"><div class="n">' + esc(x.label) + '</div>' +
+      '<div class="v">' + x.durText + ' <span class="n">(' + x.startText + ' → ' + x.endText + ')</span></div></div></div>'
+    ).join('') + '</div>'
+  ) : '<div class="notice info" style="margin-top:18px">该患者尚未启动，请在绿色通道页面点击「病人入急诊科」开始计时。</div>';
+
+  return '<div class="wrap"><div class="row" style="margin-bottom:14px">' +
+    '<button type="button" class="btn mini" data-act="backHome">← 返回</button>' +
+    '<div class="title">' + esc(p.name) + ' · 患者详细流程</div></div>' +
+    '<div class="card"><div class="row between"><div><span class="bold">' + esc(p.gender) + ' · ' + esc(p.age) + '岁</span> ' +
+    '<span class="muted">｜ ' + esc(p.phone) + '</span><span class="badge ' + badgeCls + '">' + statusText(s) + '</span></div>' +
+    '<button type="button" class="btn mini primary" data-act="goProgress" data-id="' + p.id + '">流程进度 ›</button></div>' +
+    '<div class="muted" style="margin-top:10px">入院基本情况：' + esc(p.condition || '未填写') + '</div>' +
+    timelineHtml + '</div></div>';
+}
+
+function buildFlow(p, role) {
+  const s = statusOf(p), cur = currentNode(p), next = plannedNext(p);
+  const durations = [];
+  for (let i = 0; i < p.events.length; i++) {
+    const isLast = i === p.events.length - 1;
+    const ms = isLast ? (s === 'inProgress' ? Date.now() - p.events[i].time : 0) : (p.events[i + 1].time - p.events[i].time);
+    durations.push({ node: p.events[i].node, ms, live: isLast && s === 'inProgress' });
+  }
+  const maxDur = Math.max.apply(null, durations.map(d => d.ms).concat([1]));
+  const flow = [], shown = {};
+  for (let i = 0; i < TIMING_NODES.length; i++) {
+    const n = TIMING_NODES[i];
+    const ev = p.events.find(e => e.node === n.id);
+    const isCurrent = cur === n.id;
+    const isNext = !isCurrent && next === n.id && s !== 'completed';
+    if (!ev && !isCurrent && !isNext && n.id !== 'entry') continue;
+    if (shown[n.id]) continue;
+    shown[n.id] = true;
+    const cls = ev && !isCurrent ? 'done' : (isCurrent ? 'current' : (isNext ? 'planned' : ''));
+    const d = durations.find(x => x.node === n.id);
+    const eventIndex = ev ? p.events.indexOf(ev) : -1;
+    const item = { type: 'node', name: n.name, role: n.role, editableBy: n.editableBy, cls,
+      timeText: ev ? '记录时间：' + fmtTime(ev.time) : '待到达', hasEvent: !!ev, eventIndex,
+      canEdit: eventIndex >= 0 && canEditTime(p, role, eventIndex), durText: '', live: !!(d && d.live), maxDur,
+      barStyle: '' };
+    if (d && d.ms > 0) {
+      item.durText = fmtDur(d.ms) + (d.live ? ' 进行中' : '');
+      const pct = Math.min(100, Math.max(2, d.ms / maxDur * 100));
+      item.barStyle = 'width:' + pct + '%;background:' + (d.live ? '#e24b4a' : COLORS[n.index % COLORS.length]);
+    }
+    flow.push(item);
+    if (isNext && nodeOf(next).index > i + 1) flow.push({ type: 'skip' });
+  }
+  if (s === 'completed') {
+    const lastEv = p.events[p.events.length - 1], lastNode = nodeOf(lastEv.node), eventIndex = p.events.length - 1;
+    flow.push({ type: 'node', name: lastNode.name, role: lastNode.role, editableBy: lastNode.editableBy, cls: 'done',
+      timeText: '结束时间：' + fmtTime(lastEv.time), hasEvent: true, eventIndex,
+      canEdit: canEditTime(p, role, eventIndex), durText: '', live: false, maxDur, barStyle: '' });
+  }
+  return flow;
+}
+
+function renderProgress() {
+  const { list, p } = getCurrent();
+  if (!p) return '<div class="wrap"><div class="notice info">暂无病例，请先新增病人。</div></div>';
+  const role = getRole();
+  const s = statusOf(p), cur = currentNode(p), next = plannedNext(p);
+  const controller = controllerOf(p);
+  const allowed = cur ? nodeOf(cur).next : ['entry'];
+  const nextOptions = allowed.map(id => ({ id, name: nodeOf(id).name, terminal: !!nodeOf(id).terminal }));
+  const nextIndex = Math.max(0, nextOptions.findIndex(o => o.id === next));
+  const isAdmin = role === ADMIN;
+  const ctrlText = controller || '已结束';
+  const canControl = canAdvance(p, role);
+  const flow = buildFlow(p, role);
+  state.flow = flow;
+  if (state.selectedFlowIndex >= flow.length) state.selectedFlowIndex = -1;
+  const sel = state.selectedFlowIndex >= 0 ? flow[state.selectedFlowIndex] : null;
+
+  const patientSelect = '<select class="picker-box" data-act="patientChange">' +
+    list.map(x => '<option value="' + x.id + '" ' + (x.id === p.id ? 'selected' : '') + '>' + esc(x.name) + ' · ' + statusText(statusOf(x)) + '</option>').join('') + '</select>';
+
+  let advanceHtml = '';
+  if (!canControl) {
+    advanceHtml = '<div class="muted">下一步由「' + esc(ctrlText) + '」确认并记录时间；你以「' + esc(role) + '」身份查看，仅可修改职责范围内节点的时间。</div>';
+  } else {
+    advanceHtml = '<div class="row">' +
+      '<select class="picker-box" data-act="nextChange" ' + (canControl ? '' : 'disabled') + '>' +
+      nextOptions.map((o, i) => '<option value="' + o.id + '" ' + (i === nextIndex ? 'selected' : '') + '>' + esc(o.name) + (o.terminal ? '（结束病例）' : '') + '</option>').join('') + '</select>' +
+      '<button type="button" class="btn ' + (nextOptions[nextIndex] && nextOptions[nextIndex].terminal ? 'danger' : 'primary') + '" data-act="advance">' +
+      (!cur ? '病人入急诊科 · 开始计时' : '确认到达并记录时间') + '</button></div>';
+  }
+
+  const flowHtml = flow.map((item, idx) => {
+    if (item.type === 'skip') return '<div class="skip">⋯ 中间节点可跳过 ⋯</div>';
+    const badges = '<span class="badge role">' + esc(item.role) + '</span>' +
+      (item.cls === 'done' ? '<span class="badge done">已完成</span>' : '') +
+      (item.cls === 'current' ? '<span class="badge now">当前节点</span>' : '') +
+      (item.cls === 'planned' ? '<span class="badge next">下一步</span>' : '') +
+      (item.canEdit ? '<span class="badge mine">可改时间</span>' : '');
+    const bar = item.hasEvent && item.barStyle ?
+      '<div class="bar-row"><div class="bar-track"><div class="bar-fill" style="' + item.barStyle + '"></div></div>' +
+      '<span class="bar-dur">' + item.durText + '</span></div>' : '';
+    return '<div class="flow-item ' + item.cls + ' ' + (state.selectedFlowIndex === idx ? 'selected' : '') + '">' +
+      '<div class="node-body" data-act="selectNode" data-index="' + idx + '">' +
+      '<div class="node-title"><span>' + esc(item.name) + '</span>' + badges + '</div>' +
+      '<div class="node-meta">' + esc(item.timeText) + '</div>' + bar + '</div></div>';
+  }).join('');
+
+  return '<div class="wrap">' +
+    '<div class="card"><div class="row between">' + patientSelect + '<div class="role-chip">已锁定角色：' + esc(role) + '</div></div>' +
+    '<div class="summary"><div>当前节点：<span class="bold">' + esc(cur ? nodeOf(cur).name : '尚未入科') + '</span></div>' +
+    '<div>下一步：<span class="bold blue">' + esc(next ? nodeOf(next).name : '无（已结束）') + '</span></div>' +
+    '<div>控制角色：<span class="bold">' + esc(ctrlText) + '</span></div>' +
+    (s === 'inProgress' ? '<div>已计时：<span class="bold red" id="liveElapsed">' + fmtDur(Date.now() - p.events[0].time) + '</span></div>' : '') +
+    '</div></div>' +
+    (s === 'completed'
+      ? '<div class="notice info">该病例已结束（' + esc(nodeOf(cur).name) + '），共记录 ' + p.events.length + ' 个时间节点。</div>'
+      : '<div class="card"><div class="section-title">' + (isAdmin ? '节点推进（管理员权限 · 当前应由' + esc(ctrlText) + '操作）' : '节点推进（' + esc(ctrlText) + '权限）') + '</div>' + advanceHtml + '</div>') +
+    '<div class="card"><div class="flow-header"><div><div class="section-title" style="margin-bottom:4px">竖向节点流</div>' +
+    '<div class="muted">' + (sel ? '已选中：' + esc(sel.name) + '（' + (sel.canEdit ? '可修改时间' : '由' + esc(sel.editableBy) + '负责') + '）' : '条形 = 到下一节点耗时 · 点选节点后可修改时间') + '</div></div>' +
+    '<button type="button" class="btn mini" data-act="openEdit">修改时间</button></div>' +
+    '<div class="flow">' + flowHtml + '</div></div></div>';
+}
+
+function renderStats() {
+  const range = state.statsRange;
+  const start = range === 'today' ? todayStart() : weekStart();
+  const end = start + 7 * 86400000;
+  const list = getPatients().filter(p => p.events.length && p.events[0].time >= start && (range === 'today' || p.events[0].time < end));
+  const rows = list.map(p => '<tr><td class="name">' + esc(p.name) + '</td><td>' + fmtDay(p.events[0].time) + '</td>' +
+    NODES.map(n => { const ev = p.events.find(e => e.node === n.id); return '<td>' + (ev ? fmtTime(ev.time) : '—') + '</td>'; }).join('') +
+    '<td>' + statusText(statusOf(p)) + '</td></tr>').join('');
+  return '<div class="wrap"><div class="row between" style="margin-bottom:16px"><div class="title">节点时间记录</div>' +
+    '<div class="row"><span class="chip ' + (range === 'week' ? 'active' : '') + '" data-act="statsRange" data-range="week">本周</span>' +
+    '<span class="chip ' + (range === 'today' ? 'active' : '') + '" data-act="statsRange" data-range="today">今日</span></div></div>' +
+    '<div class="card"><div class="muted" style="margin-bottom:12px">' + fmtDate(start) + ' — ' + fmtDate(end - 1) + ' · 共 ' + list.length + ' 例 · 仅记录各节点时间点，可直接相减结算各流程长度</div>' +
+    '<div class="table-scroll"><table><thead><tr><th>姓名</th><th>入科日期</th>' +
+    NODES.map(n => '<th>' + esc(n.name) + '</th>').join('') + '<th>状态</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    (!list.length ? '<div class="notice info" style="margin-top:14px">当前范围内暂无已启动的病例。</div>' : '') +
+    '</div></div>';
+}
+
+function renderAdd() {
+  const role = getRole(), canAdd = canAddPatient(role), f = state.form;
+  return '<div class="wrap">' +
+    (!canAdd ? '<div class="notice info">当前角色为「' + esc(role) + '」，新增病人仅限绿道护士或管理员操作；您仍可查看患者列表与统计。</div>' : '') +
+    '<div class="card"><div class="section-title">新增急诊患者</div>' +
+    '<div class="field"><div class="label">姓名 *</div><input data-field="name" placeholder="请输入患者姓名" value="' + esc(f.name) + '" ' + (canAdd ? '' : 'disabled') + '></div>' +
+    '<div class="field"><div class="label">性别</div><div class="row">' +
+    '<span class="gender ' + (f.gender === '男' ? 'active' : '') + '" data-act="gender" data-value="男">男</span>' +
+    '<span class="gender ' + (f.gender === '女' ? 'active' : '') + '" data-act="gender" data-value="女">女</span></div></div>' +
+    '<div class="field"><div class="label">年龄</div><input data-field="age" type="number" placeholder="请输入年龄" value="' + esc(f.age) + '" ' + (canAdd ? '' : 'disabled') + '></div>' +
+    '<div class="field"><div class="label">联系方式</div><input data-field="phone" placeholder="手机号或家属联系方式" value="' + esc(f.phone) + '" ' + (canAdd ? '' : 'disabled') + '></div>' +
+    '<div class="field"><div class="label">入院基本情况</div><textarea data-field="condition" placeholder="主诉、发病时间、体征、初步诊断等" ' + (canAdd ? '' : 'disabled') + '>' + esc(f.condition) + '</textarea></div>' +
+    '<button type="button" class="btn primary" style="width:100%;padding:11px" data-act="submitAdd" ' + (canAdd ? '' : 'disabled') + '>添加并进入绿色通道</button>' +
+    '</div></div>';
+}
+
+function renderAnalysis() {
+  const range = state.analysisRange;
+  const d = analyze(getPatients(), range);
+  const targets = d.targetResults.map(t =>
+    '<div class="target-row"><div class="target-top"><span class="bold">' + esc(t.label) + '</span>' +
+    '<span class="' + (t.rate >= 80 ? 'good' : 'warn') + '">' + t.rate + '%</span></div>' +
+    '<div class="bar-track"><div class="bar-fill ' + (t.rate >= 80 ? 'good' : 'warn') + '" style="' + t.barStyle + '"></div></div>' +
+    '<div class="muted">目标 ≤ ' + t.limitMin + ' 分钟 · 平均 ' + t.avgText + ' · 达标 ' + t.pass + '/' + t.count + ' 例</div></div>'
+  ).join('');
+  const ranked = d.ranked.length ? d.ranked.map((r, i) =>
+    '<div class="rank-item"><div class="rank-head"><div><span class="rank-no">' + (i + 1) + '</span><span class="bold">' + esc(r.name) + ' → 下一节点</span></div>' +
+    '<span class="rank-dur">平均 ' + r.avgText + '</span></div>' +
+    '<div class="bar-track"><div class="bar-fill" style="' + r.barStyle + '"></div></div>' +
+    '<div class="advice">' + esc(r.advice) + '</div></div>'
+  ).join('') : '<div class="notice info">暂无足够数据生成分析。</div>';
+  return '<div class="wrap"><div class="row between" style="margin-bottom:16px"><div class="title">急诊拉栓时效分析</div>' +
+    '<div class="row"><span class="chip ' + (range === 'week' ? 'active' : '') + '" data-act="analysisRange" data-range="week">本周</span>' +
+    '<span class="chip ' + (range === 'today' ? 'active' : '') + '" data-act="analysisRange" data-range="today">今日</span></div></div>' +
+    '<div class="metrics"><div class="metric"><div class="m-label">病例数</div><div class="m-value">' + d.total + '</div></div>' +
+    '<div class="metric"><div class="m-label">已完成</div><div class="m-value">' + d.completed + '</div></div>' +
+    '<div class="metric"><div class="m-label">平均全程</div><div class="m-value">' + d.avgTotalText + '</div></div></div>' +
+    '<div class="card"><div class="section-title">目标达标情况 <span class="muted" style="font-weight:400">（示例阈值，可按院内标准调整）</span></div>' + targets + '</div>' +
+    '<div class="card"><div class="section-title">耗时最多的环节（优先改进）</div>' + ranked + '</div>' +
+    '<div class="card"><div class="section-title">分析结论</div>' +
+    d.summary.map(x => '<div class="summary-item">· ' + esc(x) + '</div>').join('') +
+    '<div class="muted" style="margin-top:14px">说明：本页基于本地病例时间点规则计算，后续可接入大模型做更深入的归因分析。</div></div></div>';
+}
+
+function renderEditModal() {
+  const root = document.getElementById('modalRoot');
+  if (state.editIndex < 0) { root.innerHTML = ''; return; }
+  const { p } = getCurrent();
+  const ev = p.events[state.editIndex];
+  const item = state.flow.find(x => x.type === 'node' && x.eventIndex === state.editIndex);
+  const secs = Array.from({ length: 60 }, (_, i) => pad(i));
+  root.innerHTML = '<div class="modal-mask" data-act="closeEditMask"><div class="modal" data-stop="1">' +
+    '<div class="modal-title">修改「' + esc(item ? item.name : '') + '」时间</div>' +
+    '<div class="picker-row"><input type="date" id="editDate" value="' + dateStr(ev.time) + '"></div>' +
+    '<div class="row" style="gap:10px"><div style="flex:1" class="picker-row"><input type="time" id="editTime" value="' + timeStr(ev.time) + '"></div>' +
+    '<div style="width:90px" class="picker-row"><select id="editSec">' + secs.map(s => '<option value="' + s + '" ' + (s === secStr(ev.time) ? 'selected' : '') + '>' + s + '</option>').join('') + '</select></div></div>' +
+    '<div class="muted">当前设置：<b id="editPreview">' + timeStr(ev.time) + ':' + secStr(ev.time) + '</b>（00:00:00 格式）；新时间需晚于上一节点、早于下一节点，且不能晚于当前时间</div>' +
+    '<div class="row edit-actions"><button type="button" class="btn" data-act="closeEdit">取消</button>' +
+    '<button type="button" class="btn primary" data-act="saveEdit">保存</button></div></div></div>';
+}
+
+function render() {
+  const role = getRole();
+  document.getElementById('demoRole').textContent = '角色：' + (role || '未登录') + (role ? '（已锁定）' : '');
+  document.getElementById('demoRoleSelect').value = role || '';
+  const view = document.getElementById('view');
+  const tabbar = document.getElementById('tabbar');
+  if (!role) {
+    view.innerHTML = renderLogin();
+    tabbar.style.display = 'none';
+    return;
+  }
+  tabbar.style.display = 'flex';
+  const tabs = tabbar.querySelectorAll('.tab');
+  tabs.forEach(t => t.classList.toggle('active', state.tab === t.dataset.tab));
+  if (state.tab === 'detail') view.innerHTML = renderDetail();
+  else if (state.tab === 'progress') view.innerHTML = renderProgress();
+  else if (state.tab === 'add') view.innerHTML = renderAdd();
+  else if (state.tab === 'stats') view.innerHTML = renderStats();
+  else if (state.tab === 'analysis') view.innerHTML = renderAnalysis();
+  else view.innerHTML = renderHome();
+  renderEditModal();
+}
+
+/* ============ 交互 ============ */
+document.addEventListener('click', function (e) {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'closeEditMask') { if (e.target === el) { state.editIndex = -1; renderEditModal(); } return; }
+
+  if (act === 'loginSelect') { state.loginRole = el.dataset.role; render(); return; }
+  if (act === 'loginConfirm') {
+    if (setRole(state.loginRole)) { state.tab = 'home'; toast('角色已锁定：' + state.loginRole); render(); }
+    return;
+  }
+  if (act === 'tab') {
+    if (!getRole()) { toast('请先选择角色'); return; }
+    state.tab = el.dataset.tab;
+    state.selectedFlowIndex = -1;
+    render();
+    return;
+  }
+  if (act === 'openDetail') { state.detailId = Number(el.dataset.id); state.activePatientId = state.detailId; state.tab = 'detail'; render(); return; }
+  if (act === 'backHome') { state.tab = 'home'; render(); return; }
+  if (act === 'goProgress') { state.activePatientId = Number(el.dataset.id); state.tab = 'progress'; state.selectedFlowIndex = -1; render(); return; }
+  if (act === 'statsRange') { state.statsRange = el.dataset.range; render(); return; }
+  if (act === 'analysisRange') { state.analysisRange = el.dataset.range; render(); return; }
+  if (act === 'gender') { if (!canAddPatient(getRole())) return; state.form.gender = el.dataset.value; render(); return; }
+  if (act === 'submitAdd') {
+    if (!canAddPatient(getRole())) { toast('仅绿道护士或管理员可新增病人'); return; }
+    if (!state.form.name.trim()) { toast('请输入姓名'); return; }
+    const list = getPatients();
+    const id = Math.max.apply(null, list.map(x => x.id).concat([0])) + 1;
+    list.unshift({ id, name: state.form.name.trim(), gender: state.form.gender, age: state.form.age,
+      phone: state.form.phone.trim(), condition: state.form.condition.trim(), createdAt: Date.now(), events: [], nextNode: 'entry' });
+    savePatients(list);
+    state.activePatientId = id;
+    state.form = { name: '', gender: '男', age: '', phone: '', condition: '' };
+    state.tab = 'progress'; state.selectedFlowIndex = -1;
+    toast('已添加 ' + list[0].name);
+    render();
+    return;
+  }
+  if (act === 'selectNode') {
+    const idx = Number(el.dataset.index), item = state.flow[idx];
+    if (!item || item.type !== 'node') return;
+    if (!item.hasEvent) { toast('该节点尚未到达，无法修改时间'); return; }
+    state.selectedFlowIndex = idx;
+    render();
+    return;
+  }
+  if (act === 'openEdit') {
+    const idx = state.selectedFlowIndex;
+    if (idx < 0) { toast('请先选中要修改的节点'); return; }
+    const item = state.flow[idx], { p } = getCurrent();
+    if (!item || !item.hasEvent || !canEditTime(p, getRole(), item.eventIndex)) {
+      toast('「' + (item ? item.name : '') + '」时间由「' + (item ? item.editableBy : '') + '」负责修改');
+      return;
+    }
+    state.editIndex = item.eventIndex;
+    renderEditModal();
+    return;
+  }
+  if (act === 'closeEdit') { state.editIndex = -1; renderEditModal(); return; }
+  if (act === 'saveEdit') {
+    const { list, p } = getCurrent(), idx = state.editIndex;
+    const newTs = makeTimestamp(document.getElementById('editDate').value, document.getElementById('editTime').value, document.getElementById('editSec').value);
+    if (!newTs || isNaN(newTs)) { toast('时间格式不正确'); return; }
+    if (idx > 0 && newTs < p.events[idx - 1].time) { toast('不能早于上一节点'); return; }
+    if (idx < p.events.length - 1 && newTs > p.events[idx + 1].time) { toast('不能晚于下一节点'); return; }
+    if (idx === p.events.length - 1 && newTs > Date.now()) { toast('不能晚于当前时间'); return; }
+    p.events[idx].time = newTs;
+    savePatients(list);
+    state.editIndex = -1;
+    toast('时间已更新');
+    render();
+    return;
+  }
+  if (act === 'advance') {
+    const { list, p } = getCurrent(), role = getRole();
+    if (!canAdvance(p, role)) { toast('当前节点不由你的角色控制'); return; }
+    const target = plannedNext(p);
+    if (!target) return;
+    p.events.push({ node: target, time: Date.now() });
+    const allowed = nodeOf(target).next;
+    p.nextNode = allowed.length ? allowed[0] : null;
+    savePatients(list);
+    state.selectedFlowIndex = -1;
+    render();
+    toast(target === 'ward' ? '已转入普通病房，病例结束' : target === 'icu' ? '已转入 ICU，病例结束'
+      : target === 'discharge' ? '已出院，病例结束' : '已记录「' + nodeOf(target).name + '」');
+    return;
+  }
+});
+
+document.addEventListener('input', function (e) {
+  const f = e.target.dataset.field;
+  if (f) state.form[f] = e.target.value;
+  if (e.target.id === 'editTime' || e.target.id === 'editSec') {
+    const pv = document.getElementById('editPreview');
+    if (pv) pv.textContent = document.getElementById('editTime').value + ':' + document.getElementById('editSec').value;
+  }
+});
+document.addEventListener('change', function (e) {
+  const el = e.target;
+  if (el.dataset.act === 'patientChange') { state.activePatientId = Number(el.value); state.selectedFlowIndex = -1; render(); return; }
+  if (el.dataset.act === 'nextChange') {
+    if (!canAdvance(getCurrent().p, getRole())) { toast('仅当前控制角色可选择下一步'); render(); return; }
+    const { list, p } = getCurrent();
+    p.nextNode = el.value;
+    savePatients(list);
+    render();
+    return;
+  }
+});
+
+/* 演示控制台 */
+document.getElementById('demoRoleSelect').innerHTML = '<option value="">未选择</option>' + ROLES.map(r => '<option value="' + r + '">' + r + '</option>').join('');
+document.getElementById('demoRoleSelect').addEventListener('change', function (e) {
+  wx.setStorageSync(ROLE_KEY, e.target.value);
+  state.selectedFlowIndex = -1;
+  toast('演示角色切换为：' + (e.target.value || '未登录'));
+  render();
+});
+document.getElementById('btnResetDemo').addEventListener('click', function () {
+  seedDemo();
+  state.selectedFlowIndex = -1;
+  toast('示例数据已重置');
+  render();
+});
+document.getElementById('btnResetRole').addEventListener('click', function () {
+  wx.setStorageSync(ROLE_KEY, '');
+  state.tab = 'home'; state.selectedFlowIndex = -1;
+  toast('已回到角色选择页');
+  render();
+});
+
+initIfNeeded();
+render();
+setInterval(function () {
+  if (getRole() && state.tab === 'progress' && state.editIndex < 0) render();
+}, 1000);
+</script>
+</body>
+</html>
