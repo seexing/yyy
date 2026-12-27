@@ -665,7 +665,7 @@ function renderProgress() {
       (item.cls === 'done' ? '<span class="badge done">已完成</span>' : '') +
       (item.cls === 'current' ? '<span class="badge now">当前节点</span>' : '') +
       (item.cls === 'planned' ? '<span class="badge next">下一步</span>' : '') +
-      (item.canEdit ? '<span class="badge mine">可改时间</span>' : '');
+      (item.canEdit ? '<span class="badge mine"></span>' : '');
     const bar = item.hasEvent && item.barStyle ?
       '<div class="bar-row"><div class="bar-track"><div class="bar-fill" style="' + item.barStyle + '"></div></div>' +
       '<span class="bar-dur">' + item.durText + '</span></div>' : '';
